@@ -1,4 +1,4 @@
-import { GIFTS } from './gifts.ts'
+import { GIFTS, type Gift } from './gifts.ts'
 
 export const SITE_URL = 'https://spiritualgiftingstest.com'
 export const SHARE_GIFT_COUNT = 3
@@ -21,12 +21,13 @@ export function parseShareSlug(slug: string): number[] | null {
   return indices
 }
 
-export function sharePath(giftIndices: number[]): string {
-  return `/r/${shareSlug(giftIndices)}/`
+/** Slugs always use the adult gift names, so both versions share one set of slugs. */
+export function sharePath(giftIndices: number[], basePath = '/'): string {
+  return `${basePath}r/${shareSlug(giftIndices)}/`
 }
 
 /** "A, B & C" */
-export function joinGiftNames(giftIndices: number[]): string {
-  const names = giftIndices.map(i => GIFTS[i].name)
+export function joinGiftNames(giftIndices: number[], gifts: Gift[] = GIFTS): string {
+  const names = giftIndices.map(i => gifts[i].name)
   return names.length > 1 ? `${names.slice(0, -1).join(', ')} & ${names[names.length - 1]}` : names.join('')
 }

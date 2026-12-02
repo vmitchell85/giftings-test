@@ -1,17 +1,22 @@
 import { ref, computed } from 'vue'
+import { edition } from '../edition'
 
-const STORAGE_KEY = 'spiritual-gifts-answers'
-const RESULTS_KEY = 'spiritual-gifts-results-v1'
+const STORAGE_KEY = edition.storageKeys.answers
+const RESULTS_KEY = edition.storageKeys.results
 
-export const TOTAL_QUESTIONS = 133
+const GIFT_COUNT = edition.gifts.length
+export const TOTAL_QUESTIONS = edition.questions.length
+// Questions cycle through the gifts in rounds: question n counts toward gift n % GIFT_COUNT.
+const ROUNDS = TOTAL_QUESTIONS / GIFT_COUNT
+export const MAX_SCORE = ROUNDS * 3
 export const QUESTIONS_PER_PAGE = 5
 export const TOTAL_PAGES = Math.ceil(TOTAL_QUESTIONS / QUESTIONS_PER_PAGE)
 
-export const ANSWER_LABELS = ['Not at all', 'Seldom', 'Sometimes', 'Consistently']
+export const ANSWER_LABELS = edition.answerLabels
 
 const screen = ref<'welcome' | 'test' | 'results'>('welcome')
 const page = ref(0)
-const answers = ref<(number | null)[]>(Array(133).fill(null))
+const answers = ref<(number | null)[]>(Array(TOTAL_QUESTIONS).fill(null))
 const showWarning = ref(false)
 const unansweredOnPage = ref<number[]>([])
 const scores = ref<{ giftIndex: number; score: number; rank: number }[]>([])
@@ -22,7 +27,7 @@ const scores = ref<{ giftIndex: number; score: number; rank: number }[]>([])
     const s = localStorage.getItem(RESULTS_KEY)
     if (s) {
       const parsed = JSON.parse(s)
-      if (Array.isArray(parsed) && parsed.length === 19) {
+      if (Array.isArray(parsed) && parsed.length === GIFT_COUNT) {
         scores.value = parsed
       }
     }
@@ -40,10 +45,10 @@ const hasStoredAnswers = ref((() => {
   } catch { return false }
 })())
 
-const hasSavedResults = computed(() => scores.value.length === 19)
+const hasSavedResults = computed(() => scores.value.length === GIFT_COUNT)
 
 const answeredCount = computed(() => answers.value.filter(v => v !== null).length)
-const progressPercent = computed(() => Math.round((answeredCount.value / 133) * 100))
+const progressPercent = computed(() => Math.round((answeredCount.value / TOTAL_QUESTIONS) * 100))
 
 const currentPageQuestions = computed(() => {
   const start = page.value * QUESTIONS_PER_PAGE
@@ -67,7 +72,7 @@ function loadFromStorage(): boolean {
     const stored = localStorage.getItem(STORAGE_KEY)
     if (stored) {
       const parsed = JSON.parse(stored)
-      if (Array.isArray(parsed) && parsed.length === 133) {
+      if (Array.isArray(parsed) && parsed.length === TOTAL_QUESTIONS) {
         answers.value = parsed
         return true
       }
@@ -77,7 +82,7 @@ function loadFromStorage(): boolean {
 }
 
 function beginAssessment() {
-  answers.value = Array(133).fill(null)
+  answers.value = Array(TOTAL_QUESTIONS).fill(null)
   page.value = 0
   screen.value = 'test'
 }
@@ -136,10 +141,10 @@ function nextPage() {
 
 function submitTest() {
   const s: { giftIndex: number; score: number; rank: number }[] = []
-  for (let i = 0; i < 19; i++) {
+  for (let i = 0; i < GIFT_COUNT; i++) {
     let total = 0
-    for (let round = 0; round < 7; round++) {
-      const val = answers.value[i + round * 19]
+    for (let round = 0; round < ROUNDS; round++) {
+      const val = answers.value[i + round * GIFT_COUNT]
       total += val !== null ? val : 0
     }
     s.push({ giftIndex: i, score: total, rank: 0 })
@@ -156,7 +161,7 @@ function retakeTest() {
     localStorage.removeItem(STORAGE_KEY)
     localStorage.removeItem(RESULTS_KEY)
   } catch { /* ignore */ }
-  answers.value = Array(133).fill(null)
+  answers.value = Array(TOTAL_QUESTIONS).fill(null)
   page.value = 0
   scores.value = []
   hasStoredAnswers.value = false
@@ -183,6 +188,8 @@ export function useAssessment() {
     tierLatent,
     ANSWER_LABELS,
     TOTAL_PAGES,
+    TOTAL_QUESTIONS,
+    MAX_SCORE,
     beginAssessment,
     restoreAnswers,
     viewResults,

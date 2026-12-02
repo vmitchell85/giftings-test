@@ -3,6 +3,12 @@ export interface Gift {
   name: string
   scripture: string
   description: string
+  /** Kids version only: the adult gift name shown under the kid-friendly name. */
+  realName?: string
+  /** Kids version only. */
+  emoji?: string
+  /** Kids version only: one simple way to use the gift. */
+  tryThis?: string
 }
 
 export const GIFTS: Gift[] = [

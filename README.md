@@ -13,6 +13,7 @@ Everything runs in the browser. There are no accounts, and no answers are sent t
 - **Ranked results.** All 19 gifts are scored and ranked, each with a description and scripture reference.
 - **Share with link previews.** The results page has a **Share My Results** button. Each shared link has its own preview image showing the person's top 3 gifts, and clicking it takes the visitor to the site to take the assessment themselves.
 - **Light and dark themes.** Follows the system setting by default, with a manual toggle.
+- **Kids version at `/kids/`.** A 57-question version for ages 8–12 with simpler wording, kid-friendly gift names (with the real name underneath), a "Try this" idea per gift, and a more colorful look. It saves progress separately and has its own share links at `/kids/r/<slug>/`. It isn't linked from the main site yet, and it's marked `noindex` while it's being tested.
 
 ## Tech stack
 
@@ -43,10 +44,11 @@ Link-preview crawlers (iMessage, Facebook, Slack, X and others) don't run JavaSc
 | `dist/og/default.png` | Site-wide preview image, referenced from `index.html` |
 | `dist/og/<slug>.png` | One 1200×630 image per combination of 3 gifts (969 in total) |
 | `dist/r/<slug>/index.html` | A share page with that result's preview tags, which sends visitors on to `/?shared=<slug>` |
+| `dist/kids/og/…`, `dist/kids/r/…` | The same set for the kids version, with kid gift names and colors |
 
 A slug is the three gift names in a fixed order, for example `faith--mercy--wisdom`, so the same three gifts always produce the same link. The slug helpers and the site URL live in `src/data/share.ts`.
 
-The build takes about 30 seconds and produces roughly 17 MB of images.
+The build takes about a minute and produces roughly 36 MB of images.
 
 ## Deployment
 
@@ -62,10 +64,12 @@ If the domain changes, update `SITE_URL` in `src/data/share.ts` and the `og:` UR
 
 ```
 index.html                     App entry, plus site-wide preview tags
+kids/index.html                Kids version entry (sets data-edition="kids")
 scripts/
   generate-share-pages.ts      Post-build step: preview images and share pages
 src/
   App.vue                      Switches between the welcome, test and results screens
+  edition.ts                   Picks the adult or kids version for the current page
   composables/
     useAssessment.ts           Assessment state, paging, scoring, localStorage
     useTheme.ts                Light/dark theme handling
@@ -73,11 +77,13 @@ src/
     questions.ts               The 133 questions
     gifts.ts                   The 19 gifts: names, descriptions, scripture
     share.ts                   Share slugs and the site URL
+    editions.ts                Everything that differs between the adult and kids versions
+    kids/                      Kids questions and gift text
   screens/                     WelcomeScreen, TestScreen, ResultsScreen
   components/                  ThemeToggle
 ```
 
-Questions are grouped in rounds of 19: question `n` counts toward gift `n % 19`, and each gift's score is the sum of its 7 answers (0–21).
+Questions are grouped in rounds of 19: question `n` counts toward gift `n % 19`. Each gift's score is the sum of its answers: 7 rounds (0–21) for adults, 3 rounds (0–9) for kids.
 
 ## Credits
 
